@@ -41,7 +41,7 @@ def calculate_kpis(df: pd.DataFrame) -> dict:
         um painel de métricas ou relatório.
     """
     total_pedidos = df["order_id"].nunique()
-    total_clientes = df["customer_id"].nunique()
+    total_clientes = df["customer_unique_id"].nunique()
     receita_total = df.groupby("order_id")["price"].sum().sum()
     ticket_medio = receita_total / total_pedidos
 
@@ -111,7 +111,7 @@ def calculate_rfm(df: pd.DataFrame, reference_date: datetime = None) -> pd.DataF
     logger.info(f"Calculando RFM com data de referência: {reference_date.date()}")
 
     # --- Agrega os dados por cliente ---
-    rfm = df.groupby("customer_id").agg(
+    rfm = df.groupby("customer_unique_id").agg(
         ultima_compra  = ("order_purchase_timestamp", "max"),   # para Recência
         frequencia     = ("order_id", "nunique"),                # para Frequência
         valor_total    = ("price", "sum"),                       # para Monetário

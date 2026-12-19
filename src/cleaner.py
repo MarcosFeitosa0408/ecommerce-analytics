@@ -159,7 +159,7 @@ def merge_master_table(
 
     # Adiciona informações do cliente (estado)
     df = df.merge(
-        customers[["customer_id", "customer_state", "customer_city"]],
+                customers[["customer_id", "customer_unique_id", "customer_state", "customer_city"]],
         on="customer_id",
         how="left",
     )

@@ -157,9 +157,9 @@ def merge_master_table(
         how="left",
     )
 
-    # Adiciona informações do cliente (estado)
+    # Une pelo customer_id do pedido e preserva customer_unique_id para identificar recompras.
     df = df.merge(
-                customers[["customer_id", "customer_unique_id", "customer_state", "customer_city"]],
+        customers[["customer_id", "customer_unique_id", "customer_state", "customer_city"]],
         on="customer_id",
         how="left",
     )

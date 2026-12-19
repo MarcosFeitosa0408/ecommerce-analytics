@@ -32,9 +32,11 @@ flowchart LR
 
 A limpeza mantém pedidos entregues com data de entrega registrada. O cálculo considera atraso quando a diferença em dias entre a entrega e a previsão é positiva.
 
-### Limite da análise de recompra
+### Como identificar recompras
 
-A segmentação RFM considera recência, frequência e valor das compras. Na Olist, uma pessoa pode ter um `customer_id` diferente em cada pedido. O código atual agrupa por essa chave. Para medir recompra por pessoa, é preciso manter `customer_unique_id` na integração, usá-lo no agrupamento e validar os segmentos. Até lá, interprete `total_clientes` como a contagem de valores distintos de `customer_id`, sem inferir fidelidade.
+A Olist atribui um `customer_id` a cada pedido. A integração usa essa chave para buscar o `customer_unique_id`, que identifica o mesmo consumidor em pedidos diferentes. O indicador `total_clientes` conta esses consumidores. A análise RFM agrupa as compras por consumidor e calcula os dias desde a última compra, a quantidade de pedidos distintos e a soma dos preços dos itens.
+
+Os [testes de recompra](tests/test_analyzer.py) usam dados sintéticos. Em um cenário, três pedidos do mesmo consumidor somam R$ 1.250. Em outro, dois pedidos com três itens somam R$ 350 e contam como um único cliente. A validação com a base completa da Olist permanece pendente.
 
 ## Como executar
 

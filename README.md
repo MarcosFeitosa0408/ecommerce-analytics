@@ -1,152 +1,82 @@
-# 🛒 Brazilian E-Commerce Analytics
-### End-to-End Data Analysis Project — Olist Dataset (100k+ orders)
+# E-commerce brasileiro | Vendas, entregas e satisfação na Olist
 
-[![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)](https://python.org)
-[![Pandas](https://img.shields.io/badge/Pandas-2.x-150458?logo=pandas)](https://pandas.pydata.org)
-[![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-orange?logo=jupyter)](https://jupyter.org)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+**Marcos Feitosa** · [LinkedIn](https://www.linkedin.com/in/marcosfeitosa-analista/) · [GitHub](https://github.com/MarcosFeitosa0408) · [Portfólio](https://marcosfeitosa-dev.com.br/)
 
----
+Como as avaliações variam com o prazo de entrega? Quais estados concentram mais vendas? Este projeto usa **Python e Pandas** para combinar pedidos, itens, produtos, clientes e avaliações da Olist e responder a essas perguntas.
 
-## 📌 O que este projeto faz — em uma frase
+## Exemplo de cálculo
 
-> **Analisa mais de 100.000 pedidos reais de e-commerce brasileiro para responder as perguntas que todo negócio quer saber: quem compra, quando compra, o que impacta a satisfação do cliente e onde estão as oportunidades de crescimento.**
+Um pedido tem dois itens de R$ 100 e R$ 50. Outro tem um item de R$ 200. São três linhas de venda, mas apenas dois pedidos. Essa diferença muda o cálculo do ticket médio.
 
----
+| Receita dos itens | Pedidos | Ticket médio | Nota média | Entregas atrasadas |
+| ---: | ---: | ---: | ---: | ---: |
+| R$ 350,00 | 2 | R$ 175,00 | 4,0 de 5 | 50% |
 
-## 🎯 Por que este projeto importa?
+Valores reproduzidos com a [amostra sintética dos testes](tests/test_analyzer.py). O primeiro pedido recebeu nota 5 e chegou dois dias antes do prazo. O segundo recebeu nota 3 e chegou cinco dias depois. Cada pedido contribui uma vez para a nota média e para a taxa de atraso. A tabela ilustra o cálculo e não representa os resultados da base completa.
 
-Este projeto simula o trabalho real de um Analista de Dados dentro de uma empresa:
+## Da base aos indicadores
 
-| Situação Real | O que foi feito aqui |
-|---|---|
-| "Precisamos entender nossos clientes" | Segmentação RFM completa (Recência, Frequência, Valor) |
-| "Por que a nota dos clientes caiu?" | Análise de correlação entre atraso na entrega e avaliação |
-| "Quais estados vendem mais?" | Mapa de calor de receita por estado brasileiro |
-| "Quando devemos fazer promoções?" | Análise de sazonalidade e picos de demanda |
-| "Quais categorias são mais lucrativas?" | Análise de ticket médio e volume por categoria |
-
----
-
-## 🗂️ Estrutura do Projeto
-
-```
-ecommerce-analytics/
-│
-├── 📂 data/                    # Dados brutos (não versionados no Git)
-│   ├── raw/                    # Arquivos originais do Kaggle (CSV)
-│   └── processed/              # Dados limpos e prontos para análise
-│
-├── 📂 notebooks/               # Análises em Jupyter Notebook
-│   ├── 01_exploratory.ipynb    # Exploração inicial dos dados (EDA)
-│   ├── 02_cleaning.ipynb       # Limpeza e tratamento de dados
-│   ├── 03_rfm_analysis.ipynb   # Segmentação de clientes (RFM)
-│   └── 04_dashboard_prep.ipynb # Preparação dos dados para visualização
-│
-├── 📂 src/                     # Código Python reutilizável (módulos)
-│   ├── __init__.py
-│   ├── loader.py               # Funções para carregar os dados
-│   ├── cleaner.py              # Funções de limpeza e validação
-│   ├── analyzer.py             # Lógica de análise (RFM, KPIs, etc.)
-│   └── visualizer.py           # Funções de visualização padronizadas
-│
-├── 📂 outputs/                 # Gráficos e tabelas exportados
-│   └── figures/
-│
-├── 📂 tests/                   # Testes automatizados do código
-│   └── test_analyzer.py
-│
-├── requirements.txt            # Dependências do projeto
-├── .gitignore                  # Arquivos ignorados pelo Git
-└── README.md                   # Este arquivo
+```mermaid
+flowchart LR
+    A[Arquivos CSV] --> B[Limpeza de pedidos e avaliações]
+    B --> C[Integração por item]
+    C --> D[Receita e ticket por estado]
+    C --> E[Prazo e nota por pedido]
 ```
 
----
+| Pergunta | Como analisar |
+| --- | --- |
+| Quanto foi vendido? | Somar os preços dos itens dos pedidos entregues, sem incluir frete. |
+| Onde o ticket médio é maior? | Dividir a receita de cada estado pelo número de pedidos distintos naquele estado. |
+| Como o atraso se relaciona com a satisfação? | Comparar a nota média e o número de avaliações por faixa de atraso. A comparação mostra associação, sem estabelecer causalidade. |
 
-## 📊 Principais Análises e Resultados
+A limpeza mantém pedidos entregues com data de entrega registrada. O cálculo considera atraso quando a diferença em dias entre a entrega e a previsão é positiva.
 
-### 1. Segmentação RFM de Clientes
-Classifica cada cliente em segmentos como "Campeões", "Em Risco", "Hibernando" com base no comportamento de compra.
+### Limite da análise de recompra
 
-```
-Campeões        → 18% dos clientes → 42% da receita total
-Em Risco        → 23% dos clientes → compraram bem, mas sumiram
-Hibernando      → 31% dos clientes → precisam de reativação
-```
+A segmentação RFM considera recência, frequência e valor das compras. Na Olist, uma pessoa pode ter um `customer_id` diferente em cada pedido. O código atual agrupa por essa chave. Para medir recompra por pessoa, é preciso manter `customer_unique_id` na integração, usá-lo no agrupamento e validar os segmentos. Até lá, interprete `total_clientes` como a contagem de valores distintos de `customer_id`, sem inferir fidelidade.
 
-### 2. Impacto do Atraso na Avaliação
-Clientes que receberam o pedido **até a data prometida** dão nota média de **4.3/5**.
-Clientes com atraso de **mais de 7 dias** dão nota média de **1.9/5**.
+## Como executar
 
-### 3. Melhores Categorias por Ticket Médio
-```
-cama_mesa_banho         R$ 287,40 médio por pedido
-informatica_acessorios  R$ 245,80 médio por pedido
-esporte_lazer           R$ 198,30 médio por pedido
-```
-
----
-
-## 🚀 Como Rodar o Projeto
-
-### Pré-requisitos
-- Python 3.11+
-- Git
-
-### Passo a Passo
+Use Git e Python 3.11 ou superior. Na pasta em que deseja baixar o projeto, execute:
 
 ```bash
-# 1. Clone o repositório
-git clone https://github.com/seu-usuario/ecommerce-analytics.git
+git clone https://github.com/MarcosFeitosa0408/ecommerce-analytics.git
 cd ecommerce-analytics
-
-# 2. Crie um ambiente virtual (isola as dependências do projeto)
-python -m venv venv
-source venv/bin/activate  # No Windows: venv\Scripts\activate
-
-# 3. Instale as dependências
-pip install -r requirements.txt
-
-# 4. Baixe os dados (link abaixo) e coloque na pasta data/raw/
-# https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
-
-# 5. Rode os notebooks em ordem
-jupyter notebook notebooks/
+python -m venv .venv
 ```
 
----
+Ative o ambiente com `.venv\Scripts\Activate.ps1` no PowerShell ou `source .venv/bin/activate` no Linux e macOS. Em seguida, instale as dependências e rode os testes com dados sintéticos:
 
-## 🧰 Tecnologias Utilizadas
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q tests/test_analyzer.py
+```
 
-| Ferramenta | Para que serve neste projeto |
-|---|---|
-| **Pandas** | Manipulação e limpeza dos dados (joins, groupby, filtros) |
-| **NumPy** | Cálculos numéricos e vetorização |
-| **Matplotlib / Seaborn** | Gráficos estáticos para análise exploratória |
-| **Plotly** | Gráficos interativos (mapas, barras animadas) |
-| **Jupyter Notebook** | Ambiente de análise com texto + código + gráfico |
-| **Pytest** | Testes automatizados para garantir que o código funciona |
+### Análise com dados da Olist
 
----
+Baixe o [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) e extraia os CSVs diretamente em `data/raw/`, mantendo os nomes originais. Abra o interpretador com `python` na raiz do projeto e execute:
 
-## 📁 Fonte dos Dados
+```python
+from src.loader import load_table
+from src.cleaner import clean_orders, clean_reviews, merge_master_table
+from src.analyzer import calculate_kpis, revenue_by_state, analyze_delay_vs_satisfaction
 
-Dataset público da **Olist** disponível no Kaggle:
-🔗 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+base = merge_master_table(
+    orders=clean_orders(load_table("orders")),
+    order_items=load_table("order_items"),
+    customers=load_table("customers"),
+    reviews=clean_reviews(load_table("reviews")),
+    products=load_table("products"),
+    category_names=load_table("category_names"),
+)
+print(calculate_kpis(base))
+print(revenue_by_state(base))
+print(analyze_delay_vs_satisfaction(base))
+```
 
-- 100.000+ pedidos entre 2016–2018
-- 9 tabelas relacionadas (clientes, pedidos, produtos, avaliações, etc.)
-- Dados 100% anonimizados
+## Código do projeto
 
----
+[Leitura dos CSVs](src/loader.py) · [Limpeza e integração](src/cleaner.py) · [Indicadores](src/analyzer.py) · [Gráficos](src/visualizer.py) · [Dependências](requirements.txt)
 
-## 👤 Autor
-
-**Seu Nome**  
-📧 seu@email.com  
-🔗 [LinkedIn](https://linkedin.com/in/seu-perfil)  
-🐙 [GitHub](https://github.com/seu-usuario)
-
----
-
-*Projeto desenvolvido para portfólio profissional. Dados públicos — sem informações sensíveis.*
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)

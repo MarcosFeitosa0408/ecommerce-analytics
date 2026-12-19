@@ -44,7 +44,8 @@ def sample_rfm_data():
     today = datetime(2018, 12, 31)  # Data de referência fixa
 
     data = {
-        "customer_id": [
+        "customer_id": ["a1", "a2", "a3", "b1", "c1"],
+        "customer_unique_id": [
             "cliente_A", "cliente_A", "cliente_A",   # 3 compras
             "cliente_B",                               # 1 compra antiga
             "cliente_C",                               # 1 compra recente
@@ -67,7 +68,8 @@ def sample_kpi_data():
     """DataFrame com dados mínimos para testar os KPIs."""
     return pd.DataFrame({
         "order_id":                   ["o1", "o1", "o2"],     # 2 pedidos únicos
-        "customer_id":                ["c1", "c1", "c2"],     # 2 clientes únicos
+        "customer_id": ["a1", "a1", "b1"],
+        "customer_unique_id": ["c1", "c1", "c2"],     # 2 clientes únicos
         "price":                      [100.0, 50.0, 200.0],   # Receita: 350
         "review_score":               [5, 5, 3],
         "delivery_delay_days":        [-2, -2, 5],             # o1 no prazo, o2 atrasado
@@ -90,7 +92,7 @@ class TestCalculateRFM:
     def test_uma_linha_por_cliente(self, sample_rfm_data):
         """Deve ter exatamente um registro por cliente único"""
         resultado = calculate_rfm(sample_rfm_data, reference_date=datetime(2018, 12, 31))
-        n_clientes = sample_rfm_data["customer_id"].nunique()
+        n_clientes = sample_rfm_data["customer_unique_id"].nunique()
         assert len(resultado) == n_clientes
 
     def test_colunas_obrigatorias(self, sample_rfm_data):
@@ -146,3 +148,18 @@ class TestCalculateKPIs:
         """1 de 2 pedidos atrasou → 50%"""
         kpis = calculate_kpis(sample_kpi_data)
         assert kpis["taxa_atraso_pct"] == pytest.approx(50.0, rel=1e-1)
+
+
+def test_recompra(sample_rfm_data):
+    rfm = calculate_rfm(sample_rfm_data).set_index("customer_unique_id")
+    assert len(rfm) == 3
+    assert rfm.loc["cliente_A", "frequencia"] == 3
+    assert rfm.loc["cliente_A", "valor_total"] == 1250
+
+
+def test_cliente_com_dois_pedidos(sample_kpi_data):
+    sample_kpi_data["customer_unique_id"] = "comprador"
+    kpis = calculate_kpis(sample_kpi_data)
+    assert kpis["total_clientes"] == 1
+    assert kpis["total_pedidos"] == 2
+    assert kpis["receita_total"] == 350

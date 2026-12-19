@@ -93,7 +93,7 @@ def calculate_rfm(df: pd.DataFrame, reference_date: datetime = None) -> pd.DataF
     Parâmetros
     ----------
     df : pd.DataFrame
-        Tabela mestre com colunas: customer_id, order_purchase_timestamp, price
+        Tabela mestre com colunas: customer_unique_id, order_id, order_purchase_timestamp, price
     reference_date : datetime, opcional
         Data de referência para calcular recência.
         Padrão: data mais recente nos dados + 1 dia.
